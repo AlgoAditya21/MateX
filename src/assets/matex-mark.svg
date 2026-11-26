@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>MateX knight mark</title>
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#1c2c42"/>
+      <stop offset="1" stop-color="#0b1421"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="15" y1="9" x2="49" y2="57" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff0bd"/>
+      <stop offset=".57" stop-color="#edcf8c"/>
+      <stop offset="1" stop-color="#c78e49"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="url(#tile)" stroke="#8f784d" stroke-opacity=".66" stroke-width="1.5"/>
+  <g fill="none" stroke="url(#gold)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38.5 13.1a18.9 18.9 0 0 0-27 16.9c0 8 4.6 13.5 10.5 17.4"/>
+    <path d="M36.9 48 25 40.5c-4.5-2.8-6.7-6.2-6.7-10.5a11.9 11.9 0 0 1 12.2-12.1c4.5 0 7.5 1.9 10.4 5.1l10.5 11.7-.9 6.1-7 1.6-3.7-5.7-4.8-1.4"/>
+    <path d="m46.5 48-16.3-10.2c-2.7-1.7-4.7-3.9-4.7-7a5.8 5.8 0 0 1 9.5-4.5"/>
+    <path d="M12.5 54h39M13.6 48h3"/>
+  </g>
+  <circle cx="39" cy="29.8" r="1.45" fill="#ffe3a1"/>
+</svg>

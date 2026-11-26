@@ -1,0 +1,21 @@
+.moves-panel { min-width: 0; overflow: hidden; }
+.moves-panel .panel-title { padding: 12px 14px; gap: 8px; color: var(--accent); border-bottom: 1px solid var(--border); }
+.moves-panel .panel-title h2 { color: var(--ink); }
+.move-count { color: var(--muted); white-space: nowrap; font: 11px var(--mono); }
+.moves-list { max-height: clamp(164px, 28svh, 330px); overflow-y: auto; scrollbar-width: thin; }
+.moves-list:focus-visible { outline-offset: -3px; }
+.moves-list table { width: 100%; border-spacing: 0; table-layout: fixed; text-align: left; font: 13px/1.25 var(--mono); }
+.moves-list th, .moves-list td { padding: 0; }
+.moves-list thead th { position: sticky; z-index: 1; top: 0; padding: 8px 7px; background: var(--raised); color: var(--muted); font-weight: 500; }
+.moves-list thead th:first-child { width: 19%; padding-left: 14px; }
+.notation-side { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border: 1px solid #8091a6; border-radius: 50%; background: #080d15; }
+.notation-white { background: #f5e4d2; border-color: #f5e4d2; }
+.moves-list tbody th { padding-left: 14px; color: var(--muted); font-weight: 500; }
+.moves-list tbody tr:nth-child(even) { background: var(--canvas); }
+.moves-list td :is(span, button) { display: block; width: 100%; min-height: 32px; padding: 8px 7px; transition: background-color var(--motion-quick), color var(--motion-quick), box-shadow var(--motion-quick); }
+.moves-list td button { text-align: left; border: 0; background: transparent; }
+.moves-list td button:hover { background: var(--raised-hover); }
+.moves-list td button:focus-visible { outline-offset: -2px; }
+.moves-list td [aria-current] { color: var(--accent-hover); background: var(--selected); box-shadow: inset 2px 0 var(--accent); font-weight: 700; animation: move-highlight 260ms var(--ease-out); }
+@keyframes move-highlight { from { background-color: #325474; } }
+.moves-list td.moves-empty { height: 65px; padding: 13px; color: var(--muted); text-align: center; }

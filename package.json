@@ -1,0 +1,38 @@
+{
+  "name": "matex",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env scripts/dev.js",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "test": "node --test server/*.test.js server/modules/*/tests/*.test.ts src/modules/*/tests/*.test.ts",
+    "test:load": "node scripts/load.js"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "express": "^5.1.0",
+    "google-auth-library": "^11.3.4",
+    "jose": "^6.2.18",
+    "lucide-react": "^0.468.0",
+    "pg": "^8.16.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "three": "^0.183.2"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "^0.183.1",
+    "stockfish": "19.0.1",
+    "typescript": "5.9.3",
+    "vite": "^7.0.0"
+  }
+}

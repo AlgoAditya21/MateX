@@ -1,0 +1,49 @@
+name: Knightshift staging benchmark
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knightshift-staging-benchmark
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    env:
+      LOAD_TARGET_URL: ${{ vars.KNIGHTSHIFT_STAGING_URL }}
+      LOAD_FLOW: challenge
+      LOAD_ROUNDS: '3'
+      LOAD_MOVE_DELAY_MS: '4000'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Validate the staging target
+        run: node -e 'const url = new URL(process.env.LOAD_TARGET_URL); if (url.protocol !== "https:") throw new Error("Set KNIGHTSHIFT_STAGING_URL to a dedicated HTTPS staging site")'
+      - name: Load-test 100 concurrent clients
+        run: npm run test:load -- 100 2>&1 | tee staging-benchmark.txt
+        shell: bash
+      - name: Publish the run summary
+        if: always()
+        run: |
+          if test -f staging-benchmark.txt; then
+            printf '### Knightshift staging benchmark\n\n```text\n' >> "$GITHUB_STEP_SUMMARY"
+            cat staging-benchmark.txt >> "$GITHUB_STEP_SUMMARY"
+            printf '```\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: staging-benchmark-and-demo
+          path: |
+            staging-benchmark.txt
+            docs/knightshift-demo.mp4
+          if-no-files-found: ignore

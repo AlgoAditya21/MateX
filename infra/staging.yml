@@ -1,0 +1,253 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Knightshift staging on one ECS Fargate task with private RDS PostgreSQL and HTTPS WebSockets.
+
+Parameters:
+  ImageUri:
+    Type: String
+    Description: Immutable ECR image URI, preferably pinned by digest.
+  SiteHostname:
+    Type: String
+    AllowedPattern: '[a-zA-Z0-9][a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'
+  CertificateArn:
+    Type: String
+    Description: ACM certificate ARN for SiteHostname in the deployment region.
+  HostedZoneId:
+    Type: String
+    Default: ''
+    Description: Optional Route 53 public hosted zone ID. Otherwise create a DNS alias to the ALB separately.
+  AllowedClientCidr:
+    Type: String
+    Description: IPv4 CIDR authorized to access staging. Use 0.0.0.0/0 for an explicitly public demo.
+  AppSecretsArn:
+    Type: String
+    Description: Secrets Manager JSON secret ARN with JWT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and METRICS_TOKEN fields.
+  DatabaseClass:
+    Type: String
+    Default: db.t4g.micro
+    Description: RDS PostgreSQL instance class available in the chosen region.
+
+Conditions:
+  CreateDns: !Not [!Equals [!Ref HostedZoneId, '']]
+
+Resources:
+  Network:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.67.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+  Internet:
+    Type: AWS::EC2::InternetGateway
+  InternetAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Network, InternetGatewayId: !Ref Internet}
+  PublicRoutes:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Network}
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: InternetAttachment
+    Properties: {RouteTableId: !Ref PublicRoutes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Internet}
+  PublicA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.67.0.0/24
+  PublicB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.67.1.0/24
+  PublicARoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicA, RouteTableId: !Ref PublicRoutes}
+  PublicBRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicB, RouteTableId: !Ref PublicRoutes}
+  DatabaseA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.67.2.0/24
+  DatabaseB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.67.3.0/24
+  LoadBalancerSecurity:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: HTTPS staging ingress
+      VpcId: !Ref Network
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: !Ref AllowedClientCidr}
+  ServiceSecurity:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Knightshift HTTP from the load balancer
+      VpcId: !Ref Network
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 3001, ToPort: 3001, SourceSecurityGroupId: !Ref LoadBalancerSecurity}
+  DatabaseSecurity:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PostgreSQL from Knightshift only
+      VpcId: !Ref Network
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref ServiceSecurity}
+
+  DatabaseSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Private Knightshift subnets
+      SubnetIds: [!Ref DatabaseA, !Ref DatabaseB]
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      DBInstanceClass: !Ref DatabaseClass
+      DBName: knightshift
+      MasterUsername: knightshift_admin
+      ManageMasterUserPassword: true
+      DBSubnetGroupName: !Ref DatabaseSubnets
+      VPCSecurityGroups: [!Ref DatabaseSecurity]
+      PubliclyAccessible: false
+      StorageEncrypted: true
+      AllocatedStorage: '20'
+      StorageType: gp3
+      BackupRetentionPeriod: 3
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: 14}
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadKnightshiftSecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: [!GetAtt Database.MasterUserSecret.SecretArn, !Ref AppSecretsArn]
+  Cluster:
+    Type: AWS::ECS::Cluster
+  Task:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '512'
+      Memory: '1024'
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: knightshift
+          Image: !Ref ImageUri
+          Essential: true
+          StopTimeout: 30
+          PortMappings: [{ContainerPort: 3001, Protocol: tcp}]
+          Environment:
+            - {Name: PGHOST, Value: !GetAtt Database.Endpoint.Address}
+            - {Name: PGDATABASE, Value: knightshift}
+            - {Name: PGSSLROOTCERT, Value: /app/certs/rds-global-bundle.pem}
+            - {Name: APP_ORIGIN, Value: !Sub 'https://${SiteHostname}'}
+            - {Name: TRUST_PROXY, Value: '1'}
+            - {Name: METRICS_EMF_NAMESPACE, Value: !Sub 'Knightshift/${AWS::StackName}'}
+          Secrets:
+            - {Name: PGUSER, ValueFrom: !Sub '${Database.MasterUserSecret.SecretArn}:username::'}
+            - {Name: PGPASSWORD, ValueFrom: !Sub '${Database.MasterUserSecret.SecretArn}:password::'}
+            - {Name: JWT_SECRET, ValueFrom: !Sub '${AppSecretsArn}:JWT_SECRET::'}
+            - {Name: GOOGLE_CLIENT_ID, ValueFrom: !Sub '${AppSecretsArn}:GOOGLE_CLIENT_ID::'}
+            - {Name: GOOGLE_CLIENT_SECRET, ValueFrom: !Sub '${AppSecretsArn}:GOOGLE_CLIENT_SECRET::'}
+            - {Name: METRICS_TOKEN, ValueFrom: !Sub '${AppSecretsArn}:METRICS_TOKEN::'}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: app
+  Balance:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    DependsOn: [PublicARoute, PublicBRoute, PublicDefaultRoute]
+    Properties:
+      Scheme: internet-facing
+      Subnets: [!Ref PublicA, !Ref PublicB]
+      SecurityGroups: [!Ref LoadBalancerSecurity]
+  Target:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref Network
+      Protocol: HTTP
+      Port: 3001
+      TargetType: ip
+      HealthCheckPath: /api/health
+      HealthyThresholdCount: 2
+      TargetGroupAttributes: [{Key: deregistration_delay.timeout_seconds, Value: '15'}]
+  Https:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Balance
+      Protocol: HTTPS
+      Port: 443
+      SslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      Certificates: [{CertificateArn: !Ref CertificateArn}]
+      DefaultActions: [{Type: forward, TargetGroupArn: !Ref Target}]
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: Https
+    Properties:
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref Task
+      LaunchType: FARGATE
+      PlatformVersion: LATEST
+      DesiredCount: 1
+      HealthCheckGracePeriodSeconds: 60
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      LoadBalancers: [{ContainerName: knightshift, ContainerPort: 3001, TargetGroupArn: !Ref Target}]
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          SecurityGroups: [!Ref ServiceSecurity]
+          Subnets: [!Ref PublicA, !Ref PublicB]
+  SiteRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: CreateDns
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref SiteHostname
+      Type: A
+      AliasTarget: {DNSName: !GetAtt Balance.DNSName, HostedZoneId: !GetAtt Balance.CanonicalHostedZoneID}
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub '${AWS::StackName}-reliability'
+      DashboardBody: !Sub |
+        {"widgets":[
+          {"type":"metric","x":0,"y":0,"width":8,"height":6,"properties":{"region":"${AWS::Region}","title":"Active WebSocket connections","metrics":[["Knightshift/${AWS::StackName}","ActiveConnections","Service","Knightshift"]],"stat":"Maximum","period":60}},
+          {"type":"metric","x":8,"y":0,"width":8,"height":6,"properties":{"region":"${AWS::Region}","title":"Move acknowledgement p95 (ms)","metrics":[["Knightshift/${AWS::StackName}","MoveLatencyMs","Service","Knightshift"]],"stat":"p95","period":60}},
+          {"type":"metric","x":16,"y":0,"width":8,"height":6,"properties":{"region":"${AWS::Region}","title":"HTTP and arena errors","metrics":[["Knightshift/${AWS::StackName}","Errors","Service","Knightshift"]],"stat":"Sum","period":60}}
+        ]}
+
+Outputs:
+  Website: {Value: !Sub 'https://${SiteHostname}'}
+  LoadBalancerDns: {Value: !GetAtt Balance.DNSName}
+  MetricsDashboard: {Value: !Ref Dashboard}
+  ClusterName: {Value: !Ref Cluster}
+  ServiceName: {Value: !GetAtt Service.Name}

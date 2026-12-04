@@ -1,12 +1,17 @@
 .arena-landing {
   --landing-edge: clamp(24px, 3.6vw, 90px);
+  --landing-display-min: clamp(90px, 24svh, 220px);
   position: relative;
   isolation: isolate;
   overflow: clip;
-  min-height: max(calc(100svh - var(--masthead-height)), 61vw);
+  display: grid;
+  grid-template-rows: auto minmax(var(--landing-display-min), 1fr) auto;
+  min-block-size: calc(100svh - var(--masthead-height));
   background: radial-gradient(ellipse at 86% 0%, #173a64, transparent 55%), #0b0d16;
 }
 
+/* Include the masthead border in the same height used by the landing and tour. */
+.topbar[data-tour-home] .top-inner { min-height: calc(var(--masthead-height) - 1px); }
 .matex-home:focus { outline: none; }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.matex-home) { scroll-behavior: smooth; }
@@ -17,26 +22,28 @@
     radial-gradient(ellipse 49% 48% at 20% 80%, #34213998, transparent),
     radial-gradient(ellipse at 86% 0%, #173a64, transparent 55%), #0b0d16;
 }
+.landing-display { position: relative; min-height: 0; }
 .landing-art {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: -1;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center bottom;
+  object-fit: contain;
+  object-position: center;
+  mask-image: radial-gradient(ellipse 65% 72% at 50% 64%, black 32%, transparent 78%);
   pointer-events: none;
 }
 .arena-landing:has(.landing-board[data-ready]) .landing-art {
-  mask-image: linear-gradient(#000 20%, transparent 36%);
+  visibility: hidden;
 }
 
 .landing-board {
   position: absolute;
   left: 50%;
-  bottom: 2%;
+  bottom: 0;
   width: min(80%, 1420px);
-  height: 66%;
+  height: 100%;
   transform: translateX(-50%);
   pointer-events: none;
   visibility: hidden;
@@ -87,12 +94,12 @@
   grid-template-columns: minmax(0, 1.33fr) minmax(0, .8fr);
   align-items: start;
   gap: 2.5vw;
-  padding: clamp(42px, 4.4vw, 94px) var(--landing-edge) 0;
+  padding: clamp(24px, min(4.4vw, 6svh), 94px) var(--landing-edge) 0;
 }
 .landing-title { animation: ui-enter 460ms var(--ease-out) backwards; }
 .landing-start { animation: ui-enter 460ms var(--ease-out) 75ms backwards; }
 .landing-title h1 {
-  font-size: clamp(40px, 4.6vw, 96px);
+  font-size: clamp(34px, min(4.6vw, 8.5svh), 96px);
   line-height: 1.04;
   letter-spacing: -.035em;
 }
@@ -101,13 +108,13 @@
   color: #e0e4ed;
   text-wrap: pretty;
 }
-.landing-title p { max-width: 39ch; margin-top: clamp(17px, 2.1vw, 43px); }
-.landing-start { text-align: right; justify-self: end; margin-top: clamp(10px, 2.3vw, 44px); }
+.landing-title p { max-width: 39ch; margin-top: clamp(12px, min(2.1vw, 3svh), 43px); }
+.landing-start { text-align: right; justify-self: end; margin-top: clamp(6px, min(2.3vw, 3svh), 44px); }
 .landing-start p { max-width: 35ch; margin-left: auto; }
-.landing-actions { display: flex; justify-content: end; gap: clamp(8px, 1.7vw, 32px); margin-top: clamp(17px, 2vw, 38px); }
+.landing-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: clamp(8px, 1.7vw, 32px); margin-top: clamp(10px, min(2vw, 3svh), 38px); }
 .landing-actions button {
   width: auto;
-  min-height: clamp(43px, 3.85vw, 76px);
+  min-height: clamp(40px, min(3.85vw, 8svh), 76px);
   margin: 0;
   padding: 0 clamp(11px, 1.7vw, 32px);
   font: 700 clamp(11px, 1.03vw, 20px) var(--mono);
@@ -135,17 +142,17 @@
 .landing-preview-moves > .landing-preview-current { border-left: 2px solid #b9cce8; background: #8395b047; color: white; }
 
 .landing-shortcuts {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  right: var(--landing-edge);
-  bottom: 2.8%;
-  display: grid;
+  display: flex;
+  justify-content: flex-end;
   gap: clamp(8px, 1vw, 19px);
+  padding: 0 var(--landing-edge) clamp(10px, 2svh, 24px);
 }
 .landing-shortcuts button {
   position: relative;
   min-width: clamp(126px, 12vw, 234px);
-  min-height: clamp(40px, 4vw, 82px);
+  min-height: clamp(36px, min(4vw, 7svh), 65px);
   padding: 0 clamp(10px, 1.35vw, 25px);
   border: 1px solid #9da8cc2b;
   border-radius: var(--radius);
@@ -179,24 +186,33 @@
 .landing-explore:hover { background: var(--raised-hover); border-color: var(--accent); }
 
 @media (max-width: 820px) {
-  .arena-landing { --landing-edge: clamp(14px, 4vw, 33px); min-height: max(690px, calc(100svh - var(--masthead-height))); }
-  .landing-copy { gap: 18px; grid-template-columns: 1fr; padding-top: 30px; }
-  .landing-title h1 { font-size: clamp(30px, 7.8vw, 61px); }
+  .arena-landing { --landing-edge: clamp(14px, 4vw, 33px); }
+  .landing-copy { gap: clamp(10px, 2.5svh, 18px); grid-template-columns: 1fr; padding-top: clamp(16px, 3.5svh, 30px); }
+  .landing-title h1 { font-size: clamp(28px, min(7.8vw, 7svh), 61px); }
   .landing-title p { margin-top: 13px; }
   .landing-start { justify-self: start; margin-top: 0; text-align: left; }
   .landing-start p { display: none; }
   .landing-actions { justify-content: start; margin-top: 0; }
-  .landing-art {
-    inset: auto auto 52px 50%;
-    width: max(100%, 620px);
-    height: auto;
-    transform: translateX(-50%);
-    mask-image: linear-gradient(transparent, #000 20%);
-  }
-  .arena-landing:has(.landing-board[data-ready]) .landing-art { visibility: hidden; }
-  .landing-board { width: 100%; height: min(53%, 460px); bottom: 64px; }
+  .landing-board { width: 100%; }
   .arena-landing::before { background: linear-gradient(#0c1019 7%, #0c101933 44%, transparent 90%); }
   .landing-preview-clocks, .landing-preview-moves { display: none; }
-  .landing-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); inset: auto var(--landing-edge) 10px; gap: 6px; }
+  .landing-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .landing-shortcuts button { min-width: 0; padding: 0 6px; text-align: center; }
+}
+
+@media (max-width: 760px) {
+  .topbar[data-tour-home] .top-inner { row-gap: 8px; }
+}
+
+@media (max-height: 600px) {
+  .landing-start p, .landing-preview-clocks, .landing-preview-moves { display: none; }
+  .landing-start { margin-top: 0; }
+  .landing-actions { margin-top: 0; }
+  .landing-explore { margin-top: 7px; min-height: 34px; }
+}
+
+@media (max-width: 500px) and (max-height: 520px) {
+  .arena-landing { --landing-display-min: clamp(65px, 18svh, 94px); }
+  .landing-copy { padding-top: 12px; }
+  .landing-title p { margin-top: 9px; font-size: 14px; }
 }

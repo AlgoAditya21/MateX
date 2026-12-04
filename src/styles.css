@@ -59,6 +59,7 @@ svg { flex: none; }
   background: radial-gradient(ellipse at 6% 100%, #c9944316, transparent 35%), linear-gradient(95deg, #0a0c13, #0d1421 43%, #174663 100%);
   border-bottom: 1px solid #8092b329;
 }
+.topbar[data-tour-home] { position: sticky; top: 0; z-index: 4; }
 .top-inner { min-height: var(--masthead-height); padding: 0 var(--masthead-edge); margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; }
 .brand { width: fit-content; padding: 0; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 7px; background: none; font: 800 clamp(23px, 2vw, 34px)/1 system-ui, sans-serif; letter-spacing: -.065em; }
 .brand-mark { width: clamp(36px, 3.1vw, 51px); height: auto; flex: none; transition: filter var(--motion-quick); }

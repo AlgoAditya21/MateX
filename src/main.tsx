@@ -1,3 +1,4 @@
+import type { LandingSection } from '@/shared/types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -69,6 +70,7 @@ function Rankings() {
 
 function App() {
   // Open deep links in the playable arena and give regular visits the cinematic landing.
+  const [homeSection, setHomeSection] = useState<LandingSection | null>(null);
   const [page, setPage] = useState<Page>(inviteCode ? 'play' : 'home');
   // Pass the game selected from the arena to the replay page on entry.
   const [reviewGameSource, setReviewGameSource] = useState<ReviewSource | null>(null);
@@ -107,7 +109,15 @@ function App() {
   const socket = useRef<ArenaSocket | null>(null);
   const activeGame = useRef<string | null>(null);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [page]);
+  useEffect(() => {
+    const tourHash = /^#tour-(play|training|review|leaderboard)$/.test(location.hash);
+    if (tourHash && page === 'home') {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+      return;
+    }
+    if (tourHash) history.replaceState(null, '', location.pathname + location.search);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [page]);
 
   useEffect(() => {
     let active = true;
@@ -434,7 +444,7 @@ function App() {
 
   return <>
     <a className="skip-link" href="#main-content">Skip to content</a>
-    <header className="topbar">
+    <header className="topbar" data-tour-home={page === 'home' || undefined}>
       <div className="top-inner">
         <button className="brand" onClick={() => setPage('home')} aria-label="MateX home">
           <img src={matexMark} className="brand-mark" alt="" width={44} height={44} />
@@ -459,6 +469,10 @@ function App() {
     {!directoryOpen && <ChallengeNotifications controller={challenges} />}
 
     {page === 'home' ? <ArenaLanding
+      activeSection={homeSection}
+      onSectionChange={setHomeSection}
+      onTraining={() => setPage('training')}
+      onLeaderboard={() => setPage('leaderboard')}
       onOnline={() => startPlaying('online')}
       onComputer={() => startPlaying('computer')}
       onFriend={() => { startPlaying('online'); void lobby('challenge'); }}

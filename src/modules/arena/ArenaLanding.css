@@ -7,7 +7,10 @@
   background: radial-gradient(ellipse at 86% 0%, #173a64, transparent 55%), #0b0d16;
 }
 
-.arena-landing:focus { outline: none; }
+.matex-home:focus { outline: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.matex-home) { scroll-behavior: smooth; }
+}
 .arena-landing:has(.landing-board[data-ready]) {
   background:
     radial-gradient(ellipse 44% 35% at 75% 65%, #17294898, transparent),
@@ -156,6 +159,24 @@
 }
 .landing-shortcuts button::before { position: absolute; content: ''; top: 24%; bottom: 24%; left: -1px; width: 2px; background: var(--brand-gold); }
 .landing-shortcuts button:hover { border-color: var(--accent); background: var(--raised-hover); box-shadow: 0 6px 18px #06101cd9; }
+
+.landing-explore {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid #879db576;
+  background: #111b2de8;
+  color: var(--soft-ink);
+  font: 650 12px var(--mono);
+  text-decoration: none;
+  transition: background-color var(--motion-quick), border-color var(--motion-quick);
+}
+.landing-explore svg { color: var(--brand-gold); }
+.landing-explore:hover { background: var(--raised-hover); border-color: var(--accent); }
 
 @media (max-width: 820px) {
   .arena-landing { --landing-edge: clamp(14px, 4vw, 33px); min-height: max(690px, calc(100svh - var(--masthead-height))); }

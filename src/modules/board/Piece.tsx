@@ -44,7 +44,7 @@ const pieceArt = {
   </>,
 } satisfies Record<PieceSymbol, React.ReactElement>;
 
-/** Used by the board and promotion dialog for the same set of illustrated pieces. */
+/** Used by the board, promotion dialog, and arena tour to show MateX's chess pieces. */
 export const Piece = memo(function Piece({ type, color }: PieceProps) {
   return <svg className={`piece piece-side-${color}`} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
     {pieceArt[type]}

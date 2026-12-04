@@ -1,6 +1,13 @@
 import type { Color, PieceSymbol, Square } from 'chess.js';
 import type { Socket } from 'socket.io-client';
 
+//----------------- HOME NAVIGATION ------------
+
+/** A landing-page section and its matching destination in the MateX navbar. */
+export type LandingSection = 'play' | 'training' | 'review' | 'leaderboard';
+
+// ---------------------------
+
 //----------------- BOARD AND COMPUTER ENGINE ------------
 
 /** A legal move in coordinate notation, shared by the board, worker, and online arena. */
